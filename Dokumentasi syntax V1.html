@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NESP — Protocol Syntax &amp; Data Transmission Specification</title>
+  <style>
+    /* ---------- RESET & GLOBAL ---------- */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-deep: #0b0e14;
+      --bg-surface: #12161f;
+      --bg-card: #181d28;
+      --bg-elevated: #1e2433;
+      --border-subtle: #2a3142;
+      --border-accent: #3d4a63;
+      --text-primary: #e8ecf4;
+      --text-secondary: #a8b2c9;
+      --text-muted: #6b7894;
+      --accent: #6c8cff;
+      --accent-dim: #4a6ad4;
+      --accent-glow: rgba(108, 140, 255, 0.15);
+      --success: #3ddc97;
+      --success-dim: rgba(61, 220, 151, 0.12);
+      --warning: #f4b942;
+      --warning-dim: rgba(244, 185, 66, 0.12);
+      --danger: #f05a6e;
+      --danger-dim: rgba(240, 90, 110, 0.12);
+      --code-bg: #0f131c;
+      --code-border: #232a3a;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.35);
+      --shadow-glow: 0 0 0 1px var(--accent-dim), 0 0 24px var(--accent-glow);
+      --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      --max-width: 920px;
+      --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(108, 140, 255, 0.06), transparent),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(61, 220, 151, 0.04), transparent);
+      color: var(--text-primary);
+      line-height: 1.72;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      padding: 0 20px 80px;
+      min-height: 100vh;
+    }
+
+    ::selection {
+      background: var(--accent-dim);
+      color: #fff;
+    }
+
+    /* ---------- SCROLLBAR ---------- */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-deep);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-accent);
+      border-radius: 10px;
+      border: 2px solid var(--bg-deep);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-dim);
+    }
+
+    /* ---------- LAYOUT ---------- */
+    .page-wrap {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding-top: 48px;
+    }
+
+    /* ---------- HERO / HEADER ---------- */
+    .hero {
+      text-align: center;
+      padding: 56px 32px 48px;
+      background: linear-gradient(160deg, var(--bg-card) 0%, var(--bg-surface) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      margin-bottom: 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -60%;
+      left: -20%;
+      width: 140%;
+      height: 140%;
+      background: radial-gradient(circle at 50% 0%, var(--accent-glow), transparent 60%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-glow);
+      border: 1px solid rgba(108, 140, 255, 0.25);
+      padding: 6px 16px;
+      border-radius: 100px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .hero h1 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      background: linear-gradient(135deg, #fff 0%, #b8c6ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px 28px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      position: relative;
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .hero-meta .label {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .hero-meta .value {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 0.85rem;
+    }
+
+    .hero-scope {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      max-width: 620px;
+      margin-left: auto;
+      margin-right: auto;
+      position: relative;
+    }
+
+    /* ---------- SECTIONS ---------- */
+    .section {
+      margin-bottom: 36px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section > h2 {
+      font-size: 1.5rem;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .section > h2 .num {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-glow);
+      border: 1px solid rgba(108, 140, 255, 0.2);
+      padding: 3px 11px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .section h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 28px 0 12px;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section h3 .sub-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 2px 9px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .section h3 code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: var(--accent);
+    }
+
+    .section p {
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      max-width: 72ch;
+    }
+
+    .section p:last-child {
+      margin-bottom: 0;
+    }
+
+    .section ul,
+    .section ol {
+      color: var(--text-secondary);
+      margin: 0 0 16px 0;
+      padding-left: 24px;
+      max-width: 72ch;
+    }
+
+    .section li {
+      margin-bottom: 8px;
+    }
+
+    .section li::marker {
+      color: var(--accent-dim);
+    }
+
+    /* ---------- CARDS ---------- */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px 28px;
+      margin: 20px 0;
+      box-shadow: var(--shadow-sm);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .card:hover {
+      border-color: var(--border-accent);
+      box-shadow: var(--shadow-md);
+    }
+
+    .card.accent-left {
+      border-left: 3px solid var(--accent);
+    }
+
+    .card.success-left {
+      border-left: 3px solid var(--success);
+    }
+
+    .card.warning-left {
+      border-left: 3px solid var(--warning);
+    }
+
+    .card.danger-left {
+      border-left: 3px solid var(--danger);
+    }
+
+    .card-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    /* ---------- CODE BLOCKS ---------- */
+    .code-block {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.65;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius-sm);
+      padding: 18px 22px;
+      margin: 16px 0;
+      overflow-x: auto;
+      color: var(--text-primary);
+      white-space: pre;
+      position: relative;
+      tab-size: 2;
+    }
+
+    .code-block.inline-demo {
+      display: inline-block;
+      padding: 6px 14px;
+      margin: 4px 0;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      padding: 1.5px 7px;
+      border-radius: 5px;
+      color: #c8d4f0;
+    }
+
+    pre {
+      margin: 0;
+    }
+
+    /* ---------- SYNTAX HIGHLIGHT (manual spans) ---------- */
+    .tok-key { color: #7aa2ff; }
+    .tok-str { color: #7ee0a8; }
+    .tok-num { color: #f0b866; }
+    .tok-punc { color: #6b7894; }
+    .tok-type { color: #c58af9; font-weight: 600; }
+    .tok-hex { color: #f0b866; letter-spacing: 0.04em; }
+    .tok-comment { color: #5a6a85; font-style: italic; }
+    .tok-fail { color: #f07a8a; font-weight: 600; }
+    .tok-ok { color: #7ee0a8; font-weight: 600; }
+
+    /* ---------- TABLES ---------- */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 20px 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    thead {
+      background: var(--bg-elevated);
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(108, 140, 255, 0.04);
+    }
+
+    td code,
+    th code {
+      font-size: 0.82rem;
+    }
+
+    /* ---------- BADGES / PILLS ---------- */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 100px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .pill-success {
+      background: var(--success-dim);
+      color: var(--success);
+      border: 1px solid rgba(61, 220, 151, 0.25);
+    }
+
+    .pill-warning {
+      background: var(--warning-dim);
+      color: var(--warning);
+      border: 1px solid rgba(244, 185, 66, 0.25);
+    }
+
+    .pill-danger {
+      background: var(--danger-dim);
+      color: var(--danger);
+      border: 1px solid rgba(240, 90, 110, 0.25);
+    }
+
+    .pill-accent {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(108, 140, 255, 0.25);
+    }
+
+    .pill-neutral {
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* ---------- FIELD DEFINITION GRID ---------- */
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin: 20px 0;
+    }
+
+    .field-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      transition: border-color var(--transition), transform var(--transition);
+    }
+
+    .field-card:hover {
+      border-color: var(--accent-dim);
+      transform: translateY(-2px);
+    }
+
+    .field-card .field-name {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .field-card p {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-bottom: 0;
+    }
+
+    /* ---------- FLOW DIAGRAM ---------- */
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 24px 0;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-card);
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .flow-step:last-child {
+      border-bottom: none;
+    }
+
+    .flow-step .step-icon {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .flow-step .step-icon.arrow-right {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(108, 140, 255, 0.3);
+    }
+
+    .flow-step .step-icon.arrow-left {
+      background: var(--success-dim);
+      color: var(--success);
+      border: 1px solid rgba(61, 220, 151, 0.3);
+    }
+
+    .flow-step .step-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .flow-step .step-content .step-title {
+      font-weight: 650;
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .flow-step .step-content .code-block {
+      margin: 8px 0 0;
+      font-size: 0.78rem;
+      padding: 10px 14px;
+    }
+
+    /* ---------- SEQUENCE PAIR ---------- */
+    .seq-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 20px 0;
+    }
+
+    @media (max-width: 640px) {
+      .seq-pair {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .seq-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      transition: border-color var(--transition);
+    }
+
+    .seq-box:hover {
+      border-color: var(--border-accent);
+    }
+
+    .seq-box .seq-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .seq-box.sto .seq-label { color: var(--accent); }
+    .seq-box.stof .seq-label { color: var(--success); }
+
+    .seq-box .code-block {
+      margin: 0;
+      font-size: 0.78rem;
+      padding: 12px 16px;
+    }
+
+    /* ---------- CALLOUT ---------- */
+    .callout {
+      display: flex;
+      gap: 16px;
+      padding: 20px 24px;
+      border-radius: var(--radius-sm);
+      margin: 20px 0;
+      border: 1px solid;
+      align-items: flex-start;
+    }
+
+    .callout .callout-icon {
+      flex-shrink: 0;
+      font-size: 1.2rem;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .callout .callout-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .callout .callout-body p {
+      margin-bottom: 0;
+      font-size: 0.9rem;
+    }
+
+    .callout.info {
+      background: var(--accent-glow);
+      border-color: rgba(108, 140, 255, 0.25);
+    }
+    .callout.info .callout-icon { color: var(--accent); }
+
+    .callout.warning {
+      background: var(--warning-dim);
+      border-color: rgba(244, 185, 66, 0.25);
+    }
+    .callout.warning .callout-icon { color: var(--warning); }
+
+    .callout.success {
+      background: var(--success-dim);
+      border-color: rgba(61, 220, 151, 0.25);
+    }
+    .callout.success .callout-icon { color: var(--success); }
+
+    .callout.danger {
+      background: var(--danger-dim);
+      border-color: rgba(240, 90, 110, 0.25);
+    }
+    .callout.danger .callout-icon { color: var(--danger); }
+
+    /* ---------- DIVIDER ---------- */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-subtle) 20%, var(--border-subtle) 80%, transparent);
+      margin: 40px 0;
+      border: none;
+    }
+
+    /* ---------- FOOTER ---------- */
+    .footer {
+      text-align: center;
+      padding: 40px 20px 20px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 48px;
+    }
+
+    .footer .footer-brand {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 600px) {
+      body {
+        padding: 0 14px 60px;
+        font-size: 15px;
+      }
+
+      .page-wrap {
+        padding-top: 28px;
+      }
+
+      .hero {
+        padding: 36px 20px 32px;
+        border-radius: var(--radius-md);
+      }
+
+      .hero h1 {
+        font-size: 1.35rem;
+      }
+
+      .hero-meta {
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .section > h2 {
+        font-size: 1.25rem;
+      }
+
+      .card {
+        padding: 18px 20px;
+      }
+
+      .code-block {
+        font-size: 0.76rem;
+        padding: 14px 16px;
+      }
+
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-step {
+        padding: 14px 16px;
+        gap: 12px;
+      }
+    }
+
+    /* ---------- PRINT ---------- */
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+        padding: 0;
+      }
+
+      .hero,
+      .card,
+      .code-block,
+      .table-wrap,
+      .flow,
+      .seq-box,
+      .field-card {
+        box-shadow: none;
+        border-color: #ccc;
+      }
+
+      .hero h1 {
+        -webkit-text-fill-color: #000;
+        background: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+
+    <!-- ==================== HERO ==================== -->
+    <header class="hero">
+      <div class="hero-badge">Specification</div>
+      <h1>NESP — Protocol Syntax &amp; Data Transmission Specification</h1>
+      <div class="hero-meta">
+        <span>
+          <span class="label">Version</span>
+          <span class="value">1.0</span>
+        </span>
+        <span>
+          <span class="label">Status</span>
+          <span class="value">Finalized for syntax and basic data transmission</span>
+        </span>
+      </div>
+      <p class="hero-scope">
+        Scope: Message format, field definitions, HEX ASCII encoding, and STO/STOF communication sequence.
+      </p>
+    </header>
+
+    <!-- ==================== 1. OVERVIEW ==================== -->
+    <section class="section" id="overview">
+      <h2><span class="num">1</span> Overview</h2>
+
+      <p>NESP is a custom communication protocol designed to exchange data between ESP devices over UART.</p>
+
+      <p>The protocol defines two message types:</p>
+      <ul>
+        <li><strong>STO — Send To Other:</strong> A message used to transmit data to a designated destination.</li>
+        <li><strong>STOF — Send To Other Feedback:</strong> A feedback message used by the receiver to report the result of receiving a frame.</li>
+      </ul>
+
+      <p>NESP uses a readable ASCII-based message structure. Both the message header and payload are transmitted as ASCII characters. The original payload bytes are encoded into HEX ASCII before transmission and decoded back into their original bytes at the receiver.</p>
+
+      <p>This design separates the payload alphabet from the structural delimiters used by the message format, reducing the risk of payload characters being mistaken for structural delimiters.</p>
+
+      <h3><span class="sub-num">1.1</span> Scope of this specification</h3>
+      <p>This document defines:</p>
+      <ul>
+        <li>STO and STOF syntax.</li>
+        <li>The purpose of every field.</li>
+        <li>HEX ASCII payload encoding and decoding.</li>
+        <li>Frame numbering and payload length.</li>
+        <li>The basic request-and-feedback sequence.</li>
+        <li>The handling of Complete and Fail responses.</li>
+      </ul>
+      <p>Routing rules, UART pin assignments, timeouts, retry limits, and other implementation-specific mechanisms are outside the scope of this version.</p>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== 2. STO ==================== -->
+    <section class="section" id="sto">
+      <h2><span class="num">2</span> STO — Send To Other</h2>
+
+      <p>STO is the primary data transmission message.</p>
+
+      <h3><span class="sub-num">2.1</span> Syntax</h3>
+      <div class="code-block">STO({Destination:"SPK"|ID:"6571"|Sender:"ESP_A"}&amp;[current:"1"|end:"1"|length:"4"]&amp;(FFFF))</div>
+      <p>The syntax above represents one complete STO message. Spaces and line breaks are omitted from the actual transmitted message.</p>
+
+      <h3><span class="sub-num">2.2</span> Message structure</h3>
+      <p>The message consists of five main components:</p>
+      <ul>
+        <li><strong>Message type identifier:</strong> <code>STO</code></li>
+        <li><strong>Identity header:</strong> <code>{...}</code></li>
+        <li><strong>Structural separator:</strong> <code>&amp;</code></li>
+        <li><strong>Frame metadata:</strong> <code>[...]</code></li>
+        <li><strong>Payload section:</strong> <code>(...)</code></li>
+      </ul>
+      <p>Each component has a defined position and purpose. Field order must follow the syntax specified in this document.</p>
+
+      <h3><span class="sub-num">2.3</span> Message type identifier</h3>
+      <div class="code-block inline-demo">STO</div>
+      <p>STO identifies the message as a data transmission request.</p>
+      <p>The receiver uses this identifier to determine which message format and parsing rules should be applied.</p>
+
+      <h3><span class="sub-num">2.4</span> Identity header</h3>
+      <div class="code-block">{Destination:"SPK"|ID:"6571"|Sender:"ESP_A"}</div>
+      <p>The identity header contains the destination, transfer identifier, and original sender.</p>
+
+      <div class="field-grid">
+        <div class="field-card">
+          <span class="field-name">Destination</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">Destination:"SPK"</div>
+          <p>Identifies the intended destination of the message.</p>
+          <p>In this example, the destination is SPK.</p>
+          <p>The destination is an endpoint identifier, not a UART port number. How the message reaches that endpoint is determined by routing or connection configuration outside this specification.</p>
+        </div>
+        <div class="field-card">
+          <span class="field-name">ID</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">ID:"6571"</div>
+          <p>Identifies the transfer to which the message belongs.</p>
+          <p>The ID allows the sender and receiver to associate a STOF feedback message with the corresponding transfer.</p>
+          <p>All frames belonging to the same transfer use the same ID. A different transfer should use an appropriate different ID.</p>
+          <p>The ID alone should not be assumed to be globally unique. The combination of sender identity, destination identity, and transfer ID can be used to distinguish transfers.</p>
+        </div>
+        <div class="field-card">
+          <span class="field-name">Sender</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">Sender:"ESP_A"</div>
+          <p>Identifies the original sending endpoint.</p>
+          <p>In this example, ESP_A is sending data to SPK.</p>
+          <p>The sender identity is included so that the receiver can identify the source of the transfer and address feedback to the original sender.</p>
+        </div>
+      </div>
+
+      <h3><span class="sub-num">2.5</span> Header separator</h3>
+      <div class="code-block inline-demo">&amp;</div>
+      <p>The ampersand separates the identity header from the frame metadata.</p>
+      <p>It is a structural character and is not part of the payload.</p>
+
+      <h3><span class="sub-num">2.6</span> Frame metadata</h3>
+      <div class="code-block">[current:"1"|end:"1"|length:"4"]</div>
+      <p>The frame metadata describes the current frame and the expected payload length.</p>
+
+      <div class="field-grid">
+        <div class="field-card">
+          <span class="field-name">current</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">current:"1"</div>
+          <p>Indicates the frame number currently being transmitted.</p>
+          <p>Frame numbering starts at 1.</p>
+          <p>For a transfer containing multiple frames, the sequence can be:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">current:"1" current:"2" current:"3"</div>
+          <p>The current field identifies the position of a frame within its transfer.</p>
+        </div>
+        <div class="field-card">
+          <span class="field-name">end</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">end:"1"</div>
+          <p>Indicates the total number of frames in the transfer.</p>
+          <p>For a single-frame transfer:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">current:"1" end:"1"</div>
+          <p>For a three-frame transfer:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">current:"1"|end:"3" current:"2"|end:"3" current:"3"|end:"3"</div>
+          <p>The final frame number is equal to end.</p>
+          <p>The current value must be a valid frame number within the transfer, and end must be greater than or equal to current.</p>
+        </div>
+        <div class="field-card">
+          <span class="field-name">length</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">length:"4"</div>
+          <p>Specifies the expected number of ASCII characters in the encoded payload, excluding the surrounding payload parentheses.</p>
+          <p>The length is measured in transmitted HEX ASCII characters, not decoded data bytes.</p>
+          <p>For example:</p>
+          <div class="table-wrap" style="margin:10px 0 0;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Original data</th>
+                  <th>HEX ASCII payload</th>
+                  <th>Encoded character count</th>
+                  <th>length</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>0xFFFF</code></td>
+                  <td><code>FFFF</code></td>
+                  <td>4</td>
+                  <td><code>"4"</code></td>
+                </tr>
+                <tr>
+                  <td><code>0xFF 0xFF</code></td>
+                  <td><code>FFFF</code></td>
+                  <td>4</td>
+                  <td><code>"4"</code></td>
+                </tr>
+                <tr>
+                  <td><code>0x41 0x42 0x43</code></td>
+                  <td><code>414243</code></td>
+                  <td>6</td>
+                  <td><code>"6"</code></td>
+                </tr>
+                <tr>
+                  <td><code>0x30 0x31</code></td>
+                  <td><code>3031</code></td>
+                  <td>4</td>
+                  <td><code>"4"</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px;">Because each original byte is represented by exactly two HEX ASCII characters, length must be a positive even number for a non-empty payload.</p>
+          <p>The receiver uses this field to verify that the number of received payload characters matches the declared length.</p>
+        </div>
+      </div>
+
+      <h3><span class="sub-num">2.7</span> Payload section</h3>
+      <p>Example:</p>
+      <div class="code-block inline-demo">&amp;(FFFF)</div>
+      <p>The payload is enclosed in parentheses.</p>
+      <p>The payload contains the original data encoded as HEX ASCII characters.</p>
+      <p>In the example:</p>
+      <div class="code-block inline-demo">FFFF</div>
+      <p>The payload contains four ASCII characters:</p>
+      <div class="code-block inline-demo">F F F F</div>
+      <p>These characters represent two original bytes:</p>
+      <div class="code-block inline-demo">0xFF 0xFF</div>
+      <p>The payload itself contains no spaces or line breaks.</p>
+      <p>The parentheses are structural delimiters and are not included in the payload length.</p>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== 3. HEX ASCII ==================== -->
+    <section class="section" id="hex-ascii">
+      <h2><span class="num">3</span> HEX ASCII Encoding</h2>
+
+      <p>NESP encodes the original payload bytes into hexadecimal text before transmitting them over UART.</p>
+
+      <h3><span class="sub-num">3.1</span> Encoding process</h3>
+      <p>The sender performs the following operations:</p>
+      <ol>
+        <li>Obtain the original data as a sequence of bytes.</li>
+        <li>Convert each byte into two hexadecimal characters.</li>
+        <li>Concatenate the hexadecimal characters without spaces.</li>
+        <li>Calculate the encoded payload length.</li>
+        <li>Construct the STO message.</li>
+        <li>Transmit the complete message as ASCII characters over UART.</li>
+      </ol>
+      <p>For example, the original bytes:</p>
+      <div class="code-block inline-demo">0x41 0x42 0x43</div>
+      <p>are encoded as:</p>
+      <div class="code-block inline-demo">414243</div>
+      <p>The resulting payload contains six ASCII characters.</p>
+
+      <h3><span class="sub-num">3.2</span> Decoding process</h3>
+      <p>The receiver performs the reverse operations:</p>
+      <ol>
+        <li>Parse the STO message structure.</li>
+        <li>Extract the payload characters.</li>
+        <li>Verify that the payload length matches the declared length.</li>
+        <li>Validate that every payload character is a hexadecimal digit.</li>
+        <li>Verify that the payload contains an even number of characters.</li>
+        <li>Convert every pair of hexadecimal characters into one byte.</li>
+        <li>Reconstruct the original byte sequence.</li>
+      </ol>
+      <p>For example:</p>
+      <div class="code-block inline-demo">414243</div>
+      <p>is decoded into:</p>
+      <div class="code-block inline-demo">0x41 0x42 0x43</div>
+      <p>These bytes correspond to the ASCII text ABC.</p>
+      <p>However, the protocol is not limited to text. HEX ASCII can represent arbitrary byte data, including binary data, provided that the data is encoded and decoded correctly.</p>
+
+      <h3><span class="sub-num">3.3</span> Why HEX ASCII is used</h3>
+      <p>The payload alphabet is restricted to hexadecimal characters:</p>
+      <div class="code-block inline-demo">0 1 2 3 4 5 6 7 8 9 A B C D E F</div>
+      <p>This restriction keeps the payload separate from structural characters such as:</p>
+      <div class="code-block inline-demo">{ } [ ] ( ) | &amp; :</div>
+      <p>As a result, payload data cannot introduce these structural characters when the HEX payload is correctly encoded and validated.</p>
+      <p>The receiver can use the structural delimiters to parse the message while treating the HEX payload as a separate field.</p>
+      <p>This approach improves readability and simplifies parsing, although it increases the transmitted payload size to twice the original byte count.</p>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== 4. ASCII OVER UART ==================== -->
+    <section class="section" id="uart">
+      <h2><span class="num">4</span> ASCII Transmission Over UART</h2>
+
+      <p>NESP transmits the entire message as ASCII characters.</p>
+      <p>For example:</p>
+      <div class="code-block">STO({Destination:"SPK"|ID:"6571"|Sender:"ESP_A"}&amp;[current:"1"|end:"1"|length:"4"]&amp;(FFFF))</div>
+      <p>The UART peripheral transmits the character bytes representing the message. It does not automatically convert HEX text into the original binary payload.</p>
+      <p>For the payload FFFF, the transmitted payload characters are the ASCII bytes:</p>
+      <div class="code-block inline-demo">0x46 0x46 0x46 0x46</div>
+      <p>These are the ASCII codes for the character F.</p>
+      <p>They are not the original payload bytes:</p>
+      <div class="code-block inline-demo">0xFF 0xFF</div>
+      <p>The conversion from HEX ASCII to the original data bytes occurs in software at the receiver.</p>
+      <p>Likewise, the sender must encode the original bytes into HEX ASCII before transmitting them.</p>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠️</span>
+        <div class="callout-body">
+          <p><strong>Important:</strong> The complete message is transmitted continuously, without adding spaces or documentation-only line breaks. The receiver parses the message from the actual stream of received characters.</p>
+        </div>
+      </div>
+
+      <p>The physical UART configuration, such as baud rate, data bits, parity, and stop bits, must be configured consistently on both devices, but those settings are outside the scope of this syntax specification.</p>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== 5. STOF ==================== -->
+    <section class="section" id="stof">
+      <h2><span class="num">5</span> STOF — Send To Other Feedback</h2>
+
+      <p>STOF is the feedback message associated with STO data transmission.</p>
+      <p>It allows the receiver to report whether the corresponding frame was received and validated successfully.</p>
+
+      <h3><span class="sub-num">5.1</span> Syntax</h3>
+      <div class="code-block">STOF({Destination:"ESP_A"|ID:"6571"|Sender:"SPK"}&amp;[status:"Complete"|Frame:"1"])</div>
+
+      <h3><span class="sub-num">5.2</span> Message structure</h3>
+      <p>STOF contains:</p>
+      <ul>
+        <li><strong>Message type identifier:</strong> <code>STOF</code></li>
+        <li><strong>Identity header:</strong> <code>{...}</code></li>
+        <li><strong>Structural separator:</strong> <code>&amp;</code></li>
+        <li><strong>Feedback metadata:</strong> <code>[...]</code></li>
+      </ul>
+      <p>Unlike STO, STOF does not contain a payload section in this version.</p>
+
+      <h3><span class="sub-num">5.3</span> Message type identifier</h3>
+      <div class="code-block inline-demo">STOF</div>
+      <p>Identifies the message as feedback for a data transmission.</p>
+
+      <h3><span class="sub-num">5.4</span> Identity header</h3>
+      <div class="code-block">{Destination:"ESP_A"|ID:"6571"|Sender:"SPK"}</div>
+      <p>The identity header identifies the feedback destination, the associated transfer, and the feedback sender.</p>
+
+      <div class="field-grid">
+        <div class="field-card">
+          <span class="field-name">Destination</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">Destination:"ESP_A"</div>
+          <p>Identifies the endpoint that should receive the feedback.</p>
+          <p>In the example, the original sender was ESP_A, so the feedback is addressed to ESP_A.</p>
+        </div>
+        <div class="field-card">
+          <span class="field-name">ID</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">ID:"6571"</div>
+          <p>Identifies the transfer associated with the feedback.</p>
+          <p>The ID must match the corresponding STO transfer.</p>
+        </div>
+        <div class="field-card">
+          <span class="field-name">Sender</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">Sender:"SPK"</div>
+          <p>Identifies the endpoint sending the feedback.</p>
+          <p>This is the receiver of the original STO message.</p>
+          <p>The meaning of Destination and Sender remains consistent between STO and STOF: Destination identifies the intended recipient, while Sender identifies the origin of the current message.</p>
+        </div>
+      </div>
+
+      <h3><span class="sub-num">5.5</span> Feedback metadata</h3>
+      <div class="code-block">[status:"Complete"|Frame:"1"]</div>
+      <p>Contains the result of the frame validation and the frame number associated with that result.</p>
+
+      <div class="field-grid">
+        <div class="field-card">
+          <span class="field-name">status</span>
+          <p>The status field supports the following values in this version:</p>
+          <p style="margin-top:12px;"><span class="pill pill-success">Complete</span></p>
+          <p>Indicates that the corresponding frame has been received completely and has passed the required frame validation checks.</p>
+          <p>This includes verifying that the received payload character count matches the declared length, that the HEX ASCII payload is valid, and that the payload can be decoded into complete bytes.</p>
+          <p>Complete confirms the successful reception and validation of the specified frame. It does not, by itself, mean that the entire multi-frame transfer is complete or that an application command has been executed.</p>
+          <p style="margin-top:16px;"><span class="pill pill-danger">Fail</span></p>
+          <p>Indicates that the corresponding frame failed validation.</p>
+          <p>Examples include:</p>
+          <ul>
+            <li>The received payload character count does not match the declared length.</li>
+            <li>The payload contains characters that are not valid hexadecimal digits.</li>
+            <li>The payload cannot be decoded into complete byte pairs.</li>
+          </ul>
+          <p>When a receiver determines that a frame has failed, the invalid frame data should be discarded rather than retained in the receive buffer.</p>
+          <p>The sender can then retransmit the same STO frame and examine the next STOF response.</p>
+          <p>The exact retry limits and timing rules are outside the scope of this version.</p>
+        </div>
+        <div class="field-card">
+          <span class="field-name">Frame</span>
+          <p>Example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">Frame:"1"</div>
+          <p>Identifies the frame to which the feedback applies.</p>
+          <p>The value corresponds to the current field in the original STO message.</p>
+          <p>For example:</p>
+          <div class="code-block inline-demo" style="margin:8px 0 10px;">STO: current:"2" STOF: Frame:"2"</div>
+          <p>This allows the sender to determine which frame was successfully received or failed validation.</p>
+          <p>The sender should only treat a feedback message as a response to the expected frame when its transfer identity and frame number match the outstanding transmission.</p>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== 6. COMMUNICATION SEQUENCE ==================== -->
+    <section class="section" id="sequence">
+      <h2><span class="num">6</span> STO and STOF Communication Sequence</h2>
+
+      <p>The basic communication pattern alternates between a data message and its feedback:</p>
+      <div class="code-block inline-demo">STO STOF STO STOF</div>
+      <p>The sender transmits one frame and waits for its corresponding feedback before proceeding to the next frame.</p>
+
+      <h3><span class="sub-num">6.1</span> Successful single-frame transfer</h3>
+      <p>The sender transmits:</p>
+      <div class="code-block">STO({Destination:"SPK"|ID:"6571"|Sender:"ESP_A"}&amp;[current:"1"|end:"1"|length:"4"]&amp;(FFFF))</div>
+      <p>The receiver validates the frame and sends:</p>
+      <div class="code-block">STOF({Destination:"ESP_A"|ID:"6571"|Sender:"SPK"}&amp;[status:"Complete"|Frame:"1"])</div>
+      <p>The sender verifies that the feedback corresponds to the expected transfer and frame.</p>
+      <p>Because current and end are both 1, the transfer contains only one frame.</p>
+
+      <h3><span class="sub-num">6.2</span> Failed frame and retransmission</h3>
+      <p>If the receiver detects an invalid frame, it sends feedback such as:</p>
+      <div class="code-block">STOF({Destination:"ESP_A"|ID:"6571"|Sender:"SPK"}&amp;[status:"Fail"|Frame:"1"])</div>
+      <p>The sender can then retransmit the same STO frame, retaining the same transfer ID and frame metadata.</p>
+      <p>The receiver validates the retransmitted frame again.</p>
+      <p>If the retransmitted frame passes validation, the receiver responds:</p>
+      <div class="code-block">STOF({Destination:"ESP_A"|ID:"6571"|Sender:"SPK"}&amp;[status:"Complete"|Frame:"1"])</div>
+      <p>The receiver discards invalid frame data so that failed data does not unnecessarily occupy memory.</p>
+      <p>A Fail response does not advance the sender to the next frame. The sender must resolve the current frame according to the retry behavior implemented by the device.</p>
+
+      <h3><span class="sub-num">6.3</span> Multi-frame transfer</h3>
+      <p>For a transfer containing three frames, the basic successful sequence is:</p>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="step-icon arrow-right">→</div>
+          <div class="step-content">
+            <div class="step-title">STO (current:"1", end:"3")</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-icon arrow-left">←</div>
+          <div class="step-content">
+            <div class="step-title">STOF (status:"Complete", Frame:"1")</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-icon arrow-right">→</div>
+          <div class="step-content">
+            <div class="step-title">STO (current:"2", end:"3")</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-icon arrow-left">←</div>
+          <div class="step-content">
+            <div class="step-title">STOF (status:"Complete", Frame:"2")</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-icon arrow-right">→</div>
+          <div class="step-content">
+            <div class="step-title">STO (current:"3", end:"3")</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-icon arrow-left">←</div>
+          <div class="step-content">
+            <div class="step-title">STOF (status:"Complete", Frame:"3")</div>
+          </div>
+        </div>
+      </div>
+      <p>Each STO frame uses the same transfer ID and endpoint identities, while current identifies the current frame.</p>
+      <p>The receiver can assemble the original data in frame order after all required frames have been received and validated.</p>
+      <p>The final frame is identified when current equals end.</p>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== 7. FIELD ORDER ==================== -->
+    <section class="section" id="field-order">
+      <h2><span class="num">7</span> Field Order and Formatting Rules</h2>
+
+      <p>To keep parsing deterministic, the following syntax rules apply to this version.</p>
+
+      <h3>STO field order</h3>
+      <div class="code-block">STO({Destination:"..."|ID:"..."|Sender:"..."}&amp;[current:"..."|end:"..."|length:"..."]&amp;(...))</div>
+      <p>The identity fields must appear in this order:</p>
+      <ol>
+        <li>Destination</li>
+        <li>ID</li>
+        <li>Sender</li>
+      </ol>
+      <p>The frame metadata fields must appear in this order:</p>
+      <ol>
+        <li>current</li>
+        <li>end</li>
+        <li>length</li>
+      </ol>
+
+      <h3>STOF field order</h3>
+      <div class="code-block">STOF({Destination:"..."|ID:"..."|Sender:"..."}&amp;[status:"..."|Frame:"..."])</div>
+      <p>The identity fields must appear in this order:</p>
+      <ol>
+        <li>Destination</li>
+        <li>ID</li>
+        <li>Sender</li>
+      </ol>
+      <p>The feedback metadata fields must appear in this order:</p>
+      <ol>
+        <li>status</li>
+        <li>Frame</li>
+      </ol>
+
+      <h3>General formatting rules</h3>
+      <ul>
+        <li>Field names are case-sensitive.</li>
+        <li>Field order must follow the syntax defined above.</li>
+        <li>Structural delimiters must be present in their specified positions.</li>
+        <li>The transmitted message must not contain documentation-only spaces or line breaks.</li>
+        <li>The HEX ASCII payload must not contain spaces.</li>
+        <li>The length field counts only payload characters, excluding parentheses.</li>
+        <li>A non-empty HEX ASCII payload must contain an even number of valid hexadecimal characters.</li>
+        <li>current uses one-based frame numbering.</li>
+        <li>end represents the total number of frames in the transfer.</li>
+        <li>STOF must identify the transfer and frame to which it applies.</li>
+      </ul>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== 8. REFERENCE EXAMPLES ==================== -->
+    <section class="section" id="examples">
+      <h2><span class="num">8</span> Final Reference Examples</h2>
+
+      <div class="card accent-left">
+        <span class="card-label">STO</span>
+        <div class="code-block">STO({Destination:"SPK"|ID:"6571"|Sender:"ESP_A"}&amp;[current:"1"|end:"1"|length:"4"]&amp;(FFFF))</div>
+        <p>Meaning: ESP_A sends a single-frame transfer identified by 6571 to SPK. The payload contains four HEX ASCII characters, FFFF, representing the two original bytes 0xFF 0xFF.</p>
+      </div>
+
+      <div class="card success-left">
+        <span class="card-label">STOF — Successful reception</span>
+        <div class="code-block">STOF({Destination:"ESP_A"|ID:"6571"|Sender:"SPK"}&amp;[status:"Complete"|Frame:"1"])</div>
+        <p>Meaning: SPK reports to ESP_A that frame 1 of transfer 6571 was received completely and passed validation.</p>
+      </div>
+
+      <div class="card danger-left">
+        <span class="card-label">STOF — Failed validation</span>
+        <div class="code-block">STOF({Destination:"ESP_A"|ID:"6571"|Sender:"SPK"}&amp;[status:"Fail"|Frame:"1"])</div>
+        <p>Meaning: SPK reports that frame 1 of transfer 6571 failed validation. The sender can retransmit that frame according to its retry implementation.</p>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== 9. SPECIFICATION BOUNDARY ==================== -->
+    <section class="section" id="boundary">
+      <h2><span class="num">9</span> Specification Boundary</h2>
+
+      <p>This version finalizes the syntax and basic data representation for STO and STOF.</p>
+      <p>The following items remain outside the scope of this specification:</p>
+      <ul>
+        <li>UART routing and endpoint configuration.</li>
+        <li>Timeout and retry timing.</li>
+        <li>Maximum payload and frame sizes.</li>
+        <li>Transfer ID allocation and reuse policy.</li>
+        <li>Duplicate frame handling.</li>
+        <li>Recovery from missing or malformed messages.</li>
+        <li>Memory allocation strategy.</li>
+        <li>Application-level processing after successful reception.</li>
+      </ul>
+      <p>These topics can be specified separately without changing the basic STO and STOF syntax defined here, provided that future changes preserve compatibility with the field definitions and formatting rules.</p>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="footer">
+      <p>End of NESP Syntax &amp; Data Transmission Specification — Version 1.0.</p>
+      <p class="footer-brand" style="margin-top:8px;">NESP</p>
+    </footer>
+
+  </div>
+</body>
+</html>
